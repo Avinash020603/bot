@@ -2,8 +2,12 @@
 
 import ctypes
 import time
+import warnings
 
-from ..core import find_new_numbers
+from ..core import find_new_numbers, top_row
+
+# torch prints harmless deprecation / "no GPU" warnings when EasyOCR loads.
+warnings.filterwarnings("ignore", category=UserWarning)
 
 # Make screen capture and the calibration window use the same (physical) pixels
 # on Windows displays with scaling (125%, 150%, ...).
@@ -82,6 +86,7 @@ class OcrSource:
         print("Loading OCR model (first run downloads it, ~100 MB)...", flush=True)
         self.reader = easyocr.Reader(["en"], gpu=False, verbose=False)
         self.sct = mss.mss()
+        self.warned_rows = False
 
     def read_strip(self):
         import numpy as np
@@ -93,21 +98,31 @@ class OcrSource:
         if k and k > 1:
             img = img.resize((img.width * k, img.height * k), Image.LANCZOS)
 
+        # Brightest channel per pixel: red, green and white digits all become
+        # bright on the dark background, so red numbers aren't missed.
+        gray = np.array(img).max(axis=2)
+
         items = []
-        for box, text, conf in self.reader.readtext(np.array(img), allowlist="0123456789"):
+        for box, text, conf in self.reader.readtext(gray, allowlist="0123456789"):
             text = text.strip()
             if conf < self.c.get("min_confidence", 0.5) or not text.isdigit():
                 continue
             n = int(text)
             if 0 <= n <= 36:
-                items.append((min(p[0] for p in box), min(p[1] for p in box), n))
+                ys = [p[1] for p in box]
+                items.append((min(p[0] for p in box), (min(ys) + max(ys)) / 2, max(ys) - min(ys), n))
 
         side = self.c.get("newest_side", "left")
-        if side in ("left", "right"):
-            items.sort(key=lambda t: t[0], reverse=(side == "right"))
-        else:  # "top" / "bottom" for vertical strips
+        if side in ("top", "bottom"):  # vertical strips
             items.sort(key=lambda t: t[1], reverse=(side == "bottom"))
-        return [n for _, _, n in items]
+            return [t[3] for t in items]
+
+        numbers, n_rows = top_row(items)
+        if n_rows > 1 and not self.warned_rows:
+            self.warned_rows = True
+            print(f"[warning: the marked area has {n_rows} rows of numbers; using only the top row. "
+                  f"For best results run `run calibrate` and box just ONE row of recent results]", flush=True)
+        return numbers[::-1] if side == "right" else numbers
 
     def spins(self):
         """Yield each new number, oldest first."""

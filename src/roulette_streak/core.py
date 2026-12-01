@@ -55,6 +55,24 @@ class StreakTracker:
         return None
 
 
+def top_row(items):
+    """items: (x, y, height, number) boxes found on screen.
+
+    Groups them into rows and returns (numbers in the top row sorted left to
+    right, number of rows found). Used so that a box drawn around a whole
+    results grid still reads only the newest row.
+    """
+    if not items:
+        return [], 0
+    rows = []
+    for it in sorted(items, key=lambda t: t[1]):
+        if rows and abs(it[1] - rows[-1][0][1]) < 0.6 * max(it[2], rows[-1][0][2]):
+            rows[-1].append(it)
+        else:
+            rows.append([it])
+    return [t[3] for t in sorted(rows[0], key=lambda t: t[0])], len(rows)
+
+
 def find_new_numbers(old, new, max_shift=4, min_overlap=3):
     """Compare the previous and current results strip (both newest first).
 

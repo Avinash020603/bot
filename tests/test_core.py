@@ -1,6 +1,6 @@
 import unittest
 
-from roulette_streak.core import StreakTracker, color_of, find_new_numbers
+from roulette_streak.core import StreakTracker, color_of, find_new_numbers, top_row
 
 
 class ColorTest(unittest.TestCase):
@@ -51,6 +51,19 @@ class StripTest(unittest.TestCase):
 
     def test_no_match(self):
         self.assertIsNone(find_new_numbers([1, 2, 3, 4], [9, 8, 7, 6]))
+
+
+class TopRowTest(unittest.TestCase):
+    def test_grid_uses_top_row_only(self):
+        # (x, y_center, height, number): two rows, given out of order
+        items = [(50, 41, 20, 24), (10, 10, 20, 1), (30, 11, 20, 28), (10, 40, 20, 10), (50, 9, 20, 27)]
+        self.assertEqual(top_row(items), ([1, 28, 27], 2))
+
+    def test_single_row(self):
+        self.assertEqual(top_row([(30, 10, 20, 5), (10, 12, 20, 7)]), ([7, 5], 1))
+
+    def test_empty(self):
+        self.assertEqual(top_row([]), ([], 0))
 
 
 if __name__ == "__main__":
