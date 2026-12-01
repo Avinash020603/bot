@@ -73,16 +73,36 @@ def top_row(items):
     return [t[3] for t in sorted(rows[0], key=lambda t: t[0])], len(rows)
 
 
-def find_new_numbers(old, new, max_shift=4, min_overlap=3):
+def _lcs(a, b):
+    """Length of the longest common subsequence of two short lists."""
+    prev = [0] * (len(b) + 1)
+    for x in a:
+        cur = [0]
+        for j, y in enumerate(b):
+            cur.append(prev[j] + 1 if x == y else max(prev[j + 1], cur[j]))
+        prev = cur
+    return prev[-1]
+
+
+def find_new_numbers(old, new, max_shift=4, window=8, min_overlap=3, min_score=0.75):
     """Compare the previous and current results strip (both newest first).
 
-    Returns the new spins (newest first), or None if the strips can't be lined up.
+    Returns the new spins (newest first), [] if nothing new (only OCR noise),
+    or None if the strips can't be lined up.
+
+    Tolerates OCR dropping or misreading a number or two: for each possible
+    shift it scores how much of the current strip appears, in order, in the
+    previous one, and picks the best-scoring shift (the smallest on a tie).
     Reading the whole strip means a repeated number (17 then 17) is still caught.
     """
-    for s in range(1, max_shift + 1):
-        m = min(len(new) - s, len(old), 8)
-        if m < min_overlap:
+    best_s, best_score = None, 0.0
+    for s in range(0, max_shift + 1):
+        a = new[s:s + window]
+        if len(a) < min_overlap or len(old) < min_overlap:
             break
-        if new[s:s + m] == old[:m]:
-            return new[:s]
-    return None
+        score = _lcs(a, old[:len(a) + 2]) / len(a)
+        if score > best_score + 1e-9:
+            best_s, best_score = s, score
+    if best_s is None or best_score < min_score:
+        return None
+    return new[:best_s]

@@ -103,7 +103,9 @@ class OcrSource:
         gray = np.array(img).max(axis=2)
 
         items = []
-        for box, text, conf in self.reader.readtext(gray, allowlist="0123456789"):
+        # width_ths: don't merge neighbouring numbers into one box ("0 0" -> "00",
+        # "33 15" -> "3315"), which made numbers silently disappear.
+        for box, text, conf in self.reader.readtext(gray, allowlist="0123456789", width_ths=0.05):
             text = text.strip()
             if conf < self.c.get("min_confidence", 0.5) or not text.isdigit():
                 continue
@@ -142,8 +144,8 @@ class OcrSource:
                     elif cur != prev:
                         new = find_new_numbers(prev, cur)
                         if new is None:
-                            print(f"[re-sync: couldn't match {prev[:6]} -> {cur[:6]}; skipping]", flush=True)
+                            print(f"[re-sync: couldn't match {prev} -> {cur}; skipping]", flush=True)
                         else:
-                            yield from reversed(new)
+                            yield from reversed(new)  # [] = just OCR noise, nothing new
                         prev = cur
             time.sleep(self.c.get("poll_seconds", 1.5))

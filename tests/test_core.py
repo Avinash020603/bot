@@ -52,6 +52,34 @@ class StripTest(unittest.TestCase):
     def test_no_match(self):
         self.assertIsNone(find_new_numbers([1, 2, 3, 4], [9, 8, 7, 6]))
 
+    def test_no_change(self):
+        self.assertEqual(find_new_numbers([5, 21, 25, 11, 22], [5, 21, 25, 11, 22]), [])
+
+    # Real readings from the table, where OCR dropped numbers
+    def test_new_spin_while_ocr_drops_a_zero(self):
+        old = [33, 15, 0, 0, 34, 2, 10, 10, 5, 21, 25, 11]
+        new = [15, 33, 15, 0, 34, 2, 10, 10, 5, 21, 25]  # one 0 missing
+        self.assertEqual(find_new_numbers(old, new), [15])
+
+    def test_new_spin_while_ocr_drops_other_numbers(self):
+        old = [15, 33, 15, 0, 34, 2, 10, 10, 5, 21, 25]
+        new = [27, 15, 0, 0, 34, 2, 10, 10, 5, 21, 25, 11]  # 33 and a 15 missing
+        self.assertEqual(find_new_numbers(old, new), [27])
+
+    def test_dropped_number_alone_is_not_a_spin(self):
+        old = [15, 33, 15, 0, 0, 34, 2, 10, 10, 5]
+        new = [15, 33, 15, 0, 34, 2, 10, 10, 5]
+        self.assertEqual(find_new_numbers(old, new), [])
+
+    def test_regained_number_is_not_a_spin(self):
+        old = [15, 33, 15, 0, 34, 2, 10, 10, 5]
+        new = [15, 33, 15, 0, 0, 34, 2, 10, 10]
+        self.assertEqual(find_new_numbers(old, new), [])
+
+    def test_repeat_of_first_number(self):
+        old = [7, 22, 31, 4, 18, 9, 30, 12]
+        self.assertEqual(find_new_numbers(old, [7, 7, 22, 31, 4, 18, 9, 30]), [7])
+
 
 class TopRowTest(unittest.TestCase):
     def test_grid_uses_top_row_only(self):
