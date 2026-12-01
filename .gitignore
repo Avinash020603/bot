@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+
+# Personal / runtime files - never commit these
+config.json
+spins.csv
+ws_log.jsonl
+region_preview.png
+browser_profile/

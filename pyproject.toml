@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "roulette-streak"
+version = "0.1.0"
+description = "Watches a live roulette table and alerts you when the same color lands n times in a row."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "mss",
+    "pillow",
+    "numpy",
+    "plyer",
+    "easyocr",
+    "playwright",
+]
+
+[project.scripts]
+roulette-streak = "roulette_streak.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+roulette_streak = ["default_config.json"]
