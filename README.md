@@ -17,12 +17,14 @@ It only watches. It never clicks, bets or logs in for you.
 You need [Python 3.10+](https://www.python.org/downloads/). When installing it, tick **"Add Python to PATH"**.
 
 ```
-git clone https://github.com/<you>/roulette-streak.git
-cd roulette-streak
+git clone https://github.com/Avinash020603/bot.git
+cd bot
 run
 ```
 
-You can also double-click `run.bat`. The first run installs everything into a local `.venv` folder (about 1–2 GB, a few minutes). After that it starts straight away.
+You can also double-click `run.bat`. The first run installs everything into a local `.venv` folder (about 1–2 GB, a few minutes). After that it starts straight away. If you move or copy the folder, the next run rebuilds `.venv` automatically.
+
+Without git, download the zip (Code → Download ZIP on GitHub), extract it and double-click `run.bat`.
 
 On the first run, a screenshot of your screen opens. Drag a box around the table's **recent numbers** strip. From then on, each spin is printed, and you get a sound and a pop-up when the streak reaches n.
 
