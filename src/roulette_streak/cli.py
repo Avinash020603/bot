@@ -32,6 +32,13 @@ def run(source, cfg, alerter):
             writer.writerow(["time", "number", "color", "streak_color", "streak"])
         try:
             for number in source:
+                if number is None:  # source lost track; a spin may be missing
+                    tracker.reset()
+                    print("[streak reset - a spin may have been missed, so counting starts again "
+                          "to avoid a false alert]", flush=True)
+                    writer.writerow([time.strftime("%Y-%m-%d %H:%M:%S"), "", "missed?", "", 0])
+                    f.flush()
+                    continue
                 msg = tracker.add(number)
                 print(f"{time.strftime('%H:%M:%S')}  {number:>2}  {color_of(number):<5}  "
                       f"streak: {tracker.count} x {tracker.color}", flush=True)

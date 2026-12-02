@@ -127,11 +127,19 @@ class OcrSource:
         return numbers[::-1] if side == "right" else numbers
 
     def spins(self):
-        """Yield each new number, oldest first."""
+        """Yield each new number, oldest first. Yields None when spins may have
+        been missed, so the caller can reset the streak instead of counting wrong."""
         prev, candidate, seen = None, None, 0
+        short_reads, warned_short = 0, False
         while True:
             cur = self.read_strip()
-            if len(cur) >= 3:
+            if 2 <= len(cur) < 5:
+                short_reads += 1
+                if short_reads >= 5 and not warned_short:
+                    warned_short = True
+                    print(f"[warning: only {len(cur)} numbers readable in the marked area. Run `run calibrate` "
+                          f"and box the WHOLE row (10+ numbers) - more numbers = fewer sync errors]", flush=True)
+            if len(cur) >= 2:
                 if cur == candidate:
                     seen += 1
                 else:
@@ -144,7 +152,8 @@ class OcrSource:
                     elif cur != prev:
                         new = find_new_numbers(prev, cur)
                         if new is None:
-                            print(f"[re-sync: couldn't match {prev} -> {cur}; skipping]", flush=True)
+                            print(f"[re-sync: couldn't match {prev} -> {cur}]", flush=True)
+                            yield None
                         else:
                             yield from reversed(new)  # [] = just OCR noise, nothing new
                         prev = cur

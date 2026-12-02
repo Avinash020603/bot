@@ -35,6 +35,15 @@ class StreakTest(unittest.TestCase):
         out = [t.add(x) for x in [1, 3, 0, 5]]
         self.assertIsNotNone(out[3])
 
+    def test_reset_prevents_false_streak(self):
+        t = StreakTracker(5)
+        for x in [35, 28, 24]:  # 3 x black
+            t.add(x)
+        t.reset()               # a spin was missed here
+        out = [t.add(x) for x in [6, 15]]
+        self.assertEqual(t.count, 2)
+        self.assertTrue(all(o is None for o in out))
+
     def test_rejects_bad_input(self):
         with self.assertRaises(ValueError):
             StreakTracker(1)
@@ -75,6 +84,19 @@ class StripTest(unittest.TestCase):
         old = [15, 33, 15, 0, 34, 2, 10, 10, 5]
         new = [15, 33, 15, 0, 0, 34, 2, 10, 10]
         self.assertEqual(find_new_numbers(old, new), [])
+
+    # Real short-strip readings that previously failed to re-sync
+    def test_short_strip_new_spin_8(self):
+        self.assertEqual(find_new_numbers([27, 14, 8, 14], [8, 27, 14]), [8])
+
+    def test_short_strip_new_spin_22(self):
+        self.assertEqual(find_new_numbers([31, 15, 6, 31], [22, 31, 15]), [22])
+
+    def test_short_strip_dropped_first_is_noise(self):
+        self.assertEqual(find_new_numbers([27, 14, 8, 14], [14, 8, 14]), [])
+
+    def test_short_strip_unrelated_is_rejected(self):
+        self.assertIsNone(find_new_numbers([27, 14, 8, 14], [3, 9, 33]))
 
     def test_repeat_of_first_number(self):
         old = [7, 22, 31, 4, 18, 9, 30, 12]

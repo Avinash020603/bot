@@ -31,6 +31,11 @@ class StreakTracker:
         self.color = None
         self.count = 0
 
+    def reset(self):
+        """Forget the current streak, e.g. when a spin may have been missed."""
+        self.color = None
+        self.count = 0
+
     def add(self, number: int):
         """Feed one spin. Returns an alert message, or None."""
         if not 0 <= number <= 36:
@@ -84,7 +89,7 @@ def _lcs(a, b):
     return prev[-1]
 
 
-def find_new_numbers(old, new, max_shift=4, window=8, min_overlap=3, min_score=0.75):
+def find_new_numbers(old, new, max_shift=4, window=8, min_overlap=2, min_score=0.75):
     """Compare the previous and current results strip (both newest first).
 
     Returns the new spins (newest first), [] if nothing new (only OCR noise),
@@ -93,16 +98,21 @@ def find_new_numbers(old, new, max_shift=4, window=8, min_overlap=3, min_score=0
     Tolerates OCR dropping or misreading a number or two: for each possible
     shift it scores how much of the current strip appears, in order, in the
     previous one, and picks the best-scoring shift (the smallest on a tie).
-    Reading the whole strip means a repeated number (17 then 17) is still caught.
+    Short overlaps (3 numbers or fewer) must match exactly; longer ones need
+    min_score. Reading the whole strip means a repeated number (17 then 17)
+    is still caught.
     """
+    if len(old) < min_overlap:
+        return None
     best_s, best_score = None, 0.0
     for s in range(0, max_shift + 1):
         a = new[s:s + window]
-        if len(a) < min_overlap or len(old) < min_overlap:
+        if len(a) < min_overlap:
             break
         score = _lcs(a, old[:len(a) + 2]) / len(a)
-        if score > best_score + 1e-9:
+        needed = 1.0 if len(a) <= 3 else min_score
+        if score >= needed - 1e-9 and score > best_score + 1e-9:
             best_s, best_score = s, score
-    if best_s is None or best_score < min_score:
+    if best_s is None:
         return None
     return new[:best_s]
